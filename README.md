@@ -26,7 +26,7 @@ Sorteio de amigo secreto pelo WhatsApp, **sem cadastro e sem senha**. Feito para
 3. **Marca quem não pode tirar quem**, se precisar: casais, ou pais e filhos pequenos.
 4. **Sorteia.** Ninguém fica sabendo os pares, nem quem organizou.
 5. **Manda o link de cada um.** O botão "Enviar no WhatsApp" abre a conversa da pessoa com a mensagem e o link pessoal já escritos. Quem não tem WhatsApp recebe o link por "Compartilhar".
-6. **Acompanha pelo painel** quem já recebeu, quem já viu quem tirou e quem contou o que gostaria de ganhar. Há um botão para avisar no grupo da família.
+6. **Acompanha pelo painel** quem já recebeu, quem já viu quem tirou e quem contou o que gostaria de ganhar. O link fica marcado como enviado, com uma faixa verde no cartão e a hora, assim que você toca em "Enviar no WhatsApp", "Compartilhar" ou "Copiar só o link", e o topo da lista conta quantos faltam. Há um botão para avisar no grupo da família.
 
 O painel tem endereço próprio (`/o/…`), que funciona como a chave de quem organiza. Logo depois de criar, o site sugere mandar esse link para si mesmo no WhatsApp.
 
@@ -36,6 +36,7 @@ O painel tem endereço próprio (`/o/…`), que funciona como a chave de quem or
 2. Confirma **"É você?"**. Se o link chegou por engano, é só tocar em "Não sou eu".
 3. Toca no presente e vê **quem tirou**, junto com o que essa pessoa gostaria de ganhar: gostos, o que não gosta e tamanhos.
 4. Conta **o que gostaria de ganhar**, e quem tirou essa pessoa vê.
+5. Se quiser, toca em **"Criar meu amigo secreto"**, no fim da página, para fazer um sorteio com outro grupo. O "Voltar" do formulário leva de volta ao link pessoal.
 
 Os links podem ser mandados antes do sorteio: cada um já preenche a lista de desejos e, depois do sorteio, vê o resultado pelo mesmo link.
 

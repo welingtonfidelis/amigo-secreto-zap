@@ -591,7 +591,7 @@ function viewForm({ mode, gid, data }) {
     page(
       el("a", {
         class: "back",
-        href: mode === "create" ? "/" : `/o/${gid}`,
+        href: mode === "create" ? backFromParticipant() || "/" : `/o/${gid}`,
         "data-link": true,
         text: "‹ Voltar",
       }),
@@ -722,13 +722,17 @@ function groupText(g, drawn) {
   return lines.join("\n");
 }
 
-function personStatus(p, drawn) {
+const wasSent = (p) => !p.isOrganizer && !!(p.sentAt || p.openedAt);
+
+function personStatus(p, drawn, drawnAt) {
   const lines = [];
   if (drawn && p.seenAt) lines.push(["ok", "✅ Já viu quem tirou"]);
   else if (p.openedAt && drawn) lines.push(["", "👀 Abriu antes do sorteio, ainda não viu quem tirou"]);
   else if (p.openedAt) lines.push(["ok", "👀 Já abriu o link"]);
-  else if (p.sentAt) lines.push(["", `📨 Link enviado em ${fmtWhen(p.sentAt)}`]);
-  else if (!p.isOrganizer) lines.push(["", "Link ainda não enviado"]);
+  else if (p.sentAt) {
+    const early = drawn && new Date(p.sentAt) < new Date(drawnAt);
+    lines.push(["ok", `📨 Link enviado em ${fmtWhen(p.sentAt)}${early ? ", antes do sorteio" : ""}`]);
+  } else if (!p.isOrganizer) lines.push(["", "✉️ Link ainda não enviado"]);
   if (p.deviceCount > 1) lines.push(["alert", `⚠️ Aberto em ${p.deviceCount} celulares ou navegadores`]);
   if (p.hasWishes) lines.push(["", "🎁 Contou o que gostaria de ganhar"]);
   return lines.map(([cls, text]) => el("p", { class: `status ${cls}`, text }));
@@ -744,7 +748,14 @@ function drawPanel(gid, data) {
 
   const markSent = (p) => {
     api("/admin/sent", { groupId: gid, participantId: p.id }, { keepalive: true }).catch(() => {});
+    p.sentAt = new Date().toISOString();
+    // redesenha depois do clique, para o link do WhatsApp abrir antes
+    setTimeout(() => {
+      if (location.pathname === `/o/${gid}` && !modalEl) drawPanel(gid, data);
+    }, 400);
   };
+  const sentCount = people.filter(wasSent).length;
+  const toSend = people.filter((p) => !p.isOrganizer).length;
 
   const keyCard =
     !store.get("key." + gid) &&
@@ -831,7 +842,7 @@ function drawPanel(gid, data) {
       });
     } else if (p.phone) {
       main = el("a", {
-        class: "btn btn-sm btn-wa",
+        class: p.sentAt ? "btn btn-sm btn-wa-sec" : "btn btn-sm btn-wa",
         href: waLink(p.phone, text),
         target: "_blank",
         rel: "noopener noreferrer",
@@ -844,19 +855,19 @@ function drawPanel(gid, data) {
         onclick: async () => {
           if (await shareOrCopy(text)) markSent(p);
         },
-        text: "Compartilhar o link",
+        text: p.sentAt ? "Compartilhar de novo" : "Compartilhar o link",
       });
     }
     return el(
       "article",
-      { class: "card" },
+      { class: wasSent(p) ? "card sent" : "card" },
       el(
         "div",
         {},
         el("p", { class: "p-name" }, p.name, p.isOrganizer && el("span", { class: "badge", text: "você" })),
         el("p", { class: "status", text: p.phone ? fmtPhone(p.phone) : "sem WhatsApp" }),
       ),
-      personStatus(p, drawn),
+      personStatus(p, drawn, g.drawnAt),
       el(
         "div",
         { class: "row-actions" },
@@ -864,7 +875,10 @@ function drawPanel(gid, data) {
         !p.isOrganizer &&
           el("button", {
             class: "btn-link",
-            onclick: () => copy(siteUrl(`/p/${p.token}`), "Link copiado."),
+            onclick: async () => {
+              await copy(siteUrl(`/p/${p.token}`), "Link copiado.");
+              markSent(p);
+            },
             text: "Copiar só o link",
           }),
       ),
@@ -978,7 +992,19 @@ function drawPanel(gid, data) {
       ),
       keyCard,
       drawCard,
-      el("h2", { text: `Participantes (${people.length})` }),
+      el(
+        "div",
+        { class: "stack", style: "gap: 2px" },
+        el("h2", { text: `Participantes (${people.length})` }),
+        toSend > 0 &&
+          el("p", {
+            class: sentCount === toSend ? "status ok" : "status",
+            text:
+              sentCount === toSend
+                ? "✅ Todos os links foram enviados"
+                : `📨 ${sentCount} de ${toSend} links enviados`,
+          }),
+      ),
       people.map(personCard),
       el("a", {
         class: "btn btn-sec",
@@ -1123,6 +1149,33 @@ function myWishesForm(token, me) {
   );
 }
 
+/** quem veio pelo link de alguém também pode criar o próprio sorteio */
+function createOwnCard() {
+  return el(
+    "section",
+    { class: "card own" },
+    el("h2", { text: "Quer fazer um amigo secreto também?" }),
+    el("p", { class: "hint", text: "Com a família, os amigos ou o trabalho. É de graça e sem cadastro." }),
+    el("a", {
+      class: "btn btn-sec",
+      href: "/novo",
+      text: "🎁 Criar meu amigo secreto",
+      onclick: (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        // guarda o link pessoal para o "Voltar" do formulário levar de volta a ele
+        history.pushState({ back: location.pathname }, "", "/novo");
+        render();
+      },
+    }),
+  );
+}
+
+function backFromParticipant() {
+  const back = history.state?.back;
+  return typeof back === "string" && new RegExp(`^/p/${ID}$`).test(back) ? back : null;
+}
+
 function showGift(token, r) {
   mount(
     centerPage(
@@ -1153,7 +1206,7 @@ function showReveal(token, r) {
       el(
         "section",
         { class: "card reveal" },
-        el("p", { class: "eyebrow", text: "Você tirou" }),
+        el("p", { class: "reveal-owner", text: `${r.me.name}, você tirou` }),
         el("p", { class: "reveal-name", text: gift.name }),
         el("p", { class: "muted", text: "🤫 Guarde segredo até a festa!" }),
       ),
@@ -1170,6 +1223,7 @@ function showReveal(token, r) {
       ),
       eventCard(r.group),
       myWishesForm(token, r.me),
+      createOwnCard(),
       el("p", { class: "foot", text: "Para ver de novo, é só tocar no mesmo link no WhatsApp." }),
     ),
   );
@@ -1191,6 +1245,7 @@ function showWaiting(token, r) {
       ),
       eventCard(r.group),
       myWishesForm(token, r.me),
+      createOwnCard(),
     ),
   );
 }

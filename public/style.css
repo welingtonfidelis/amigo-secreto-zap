@@ -156,6 +156,11 @@ p {
   background: var(--green);
   border-color: var(--green);
 }
+.btn-wa-sec {
+  background: #fff;
+  color: var(--green-dark);
+  border-color: var(--green);
+}
 .btn-danger {
   background: var(--brand-dark);
   border-color: var(--brand-dark);
@@ -377,6 +382,10 @@ textarea.input {
   color: var(--warn-ink);
   font-weight: 600;
 }
+/* participante com o link já enviado: faixa verde à esquerda */
+.card.sent {
+  border-left: 6px solid var(--green);
+}
 .row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -445,6 +454,13 @@ details.card[open] > summary::after {
 }
 
 /* participante */
+/* convite para quem veio pelo link de alguém criar o próprio sorteio */
+.own {
+  background: var(--brand-soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+
 .who {
   align-items: center;
   text-align: center;
@@ -483,6 +499,13 @@ details.card[open] > summary::after {
   background: linear-gradient(180deg, #ffffff 0%, #fff6e8 100%);
   border-color: #f0d6a4;
   animation: rise 0.5s ease-out both;
+}
+/* dono do link, para não haver dúvida de quem é o resultado */
+.reveal-owner {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .reveal-name {
   font-size: 42px;
