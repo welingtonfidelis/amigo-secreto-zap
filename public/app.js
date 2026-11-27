@@ -111,6 +111,49 @@ function fmtPhone(p) {
   return "+" + p;
 }
 
+/* WhatsApp de celular brasileiro: DDD + 9 números = 11 dígitos, (99) 99999-9999.
+   A mesma regra está em functions/src/regras.ts: mudar nos dois lados. */
+
+/** só DDD + número; tira o +55 e o zero de quem colou da agenda */
+function phoneDigitsBR(raw) {
+  const s = String(raw || "");
+  let d = s.replace(/\D/g, "").replace(/^0+/, "");
+  const pasted = !s.includes("(");
+  if (d.startsWith("55") && (s.trim().startsWith("+") || (pasted && d.length >= 12))) d = d.slice(2);
+  return d.slice(0, 11);
+}
+
+/** (11) 98765-4321 enquanto digita; nunca põe pontuação no fim, para o apagar funcionar */
+function maskPhone(d) {
+  if (!d) return "";
+  if (d.length <= 2) return `(${d}`;
+  const ddd = d.slice(0, 2);
+  const n = d.slice(2);
+  if (n.length <= 4) return `(${ddd}) ${n}`;
+  const cut = n.length === 9 ? 5 : 4;
+  return `(${ddd}) ${n.slice(0, cut)}-${n.slice(cut)}`;
+}
+
+/** null se tem os 11 números de um celular; senão "incompleto" */
+const phoneProblem = (d) => (d.length === 11 ? null : "incompleto");
+
+const PHONE_HINT = {
+  incompleto: "Número incompleto. Coloque o DDD e os 9 números do celular: (11) 99999-9999.",
+};
+
+/** aplica a máscara no campo sem jogar o cursor para o fim */
+function maskInput(input) {
+  const caret = input.selectionStart ?? input.value.length;
+  const digitsBefore = input.value.slice(0, caret).replace(/\D/g, "").length;
+  const masked = maskPhone(phoneDigitsBR(input.value));
+  input.value = masked;
+  let pos = 0;
+  for (let seen = 0; pos < masked.length && seen < digitsBefore; pos++) {
+    if (/\d/.test(masked[pos])) seen++;
+  }
+  if (document.activeElement === input) input.setSelectionRange(pos, pos);
+}
+
 const siteUrl = (path) => location.origin + path;
 const waLink = (phone, text) => `https://wa.me/${phone || ""}?text=${encodeURIComponent(text)}`;
 
@@ -417,19 +460,43 @@ function viewForm({ mode, gid, data }) {
             }),
           ),
           nameInput,
-          el("input", {
-            class: "input",
-            type: "tel",
-            inputmode: "tel",
-            autocomplete: "off",
-            placeholder: "WhatsApp: (11) 98765-4321",
-            value: p.phone,
-            "aria-label": `WhatsApp (${label})`,
-            oninput: (e) => (p.phone = e.target.value),
-          }),
+          phoneField(p, label),
         );
       }),
     );
+  }
+
+  /** campo do WhatsApp com máscara; o erro aparece ao sair do campo ou ao salvar */
+  function phoneField(p, label) {
+    const error = el("p", { class: "field-error", id: `erro-tel-${p.key}`, hidden: true });
+    const input = el("input", {
+      class: "input",
+      type: "tel",
+      inputmode: "tel",
+      autocomplete: "off",
+      placeholder: "WhatsApp: (11) 98765-4321",
+      value: p.phone,
+      "aria-label": `WhatsApp (${label})`,
+      "aria-describedby": error.id,
+      oninput: (e) => {
+        maskInput(e.target);
+        p.phone = e.target.value;
+        if (p.showError) show();
+      },
+      onblur: () => {
+        p.showError = p.phone.trim() !== "";
+        show();
+      },
+    });
+    function show() {
+      const problem = p.showError && p.phone.trim() ? phoneProblem(phoneDigitsBR(p.phone)) : null;
+      input.classList.toggle("bad", !!problem);
+      input.setAttribute("aria-invalid", problem ? "true" : "false");
+      error.textContent = problem ? PHONE_HINT[problem] : "";
+      error.hidden = !problem;
+    }
+    show();
+    return [input, error];
   }
 
   function addPerson(person = {}) {
@@ -448,7 +515,8 @@ function viewForm({ mode, gid, data }) {
         const empty = state.people.find((p) => !p.isOrganizer && !p.name && !p.phone);
         const target = empty || row();
         target.name = name;
-        target.phone = phone;
+        target.phone = maskPhone(phoneDigitsBR(phone));
+        target.showError = target.phone !== "";
         if (!empty) state.people.push(target);
       }
       drawList();
@@ -459,6 +527,20 @@ function viewForm({ mode, gid, data }) {
 
   async function submit(button, confirmUndraw = false) {
     errorBox.hidden = true;
+    const bad = state.people.filter(
+      (p) => p.phone.trim() && phoneProblem(phoneDigitsBR(p.phone)),
+    );
+    if (bad.length > 0) {
+      for (const p of bad) p.showError = true;
+      drawList();
+      const names = bad.map((p) => p.name.trim() || "uma pessoa");
+      const who =
+        names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
+      errorBox.textContent = `Confira o WhatsApp de ${who}.`;
+      errorBox.hidden = false;
+      list.querySelector(".input.bad")?.focus();
+      return;
+    }
     const participants = state.people
       .filter((p) => p.name.trim() || p.phone.trim())
       .map(({ id, name, phone, isOrganizer }) => ({ id, name, phone, isOrganizer }));

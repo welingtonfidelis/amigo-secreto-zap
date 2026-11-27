@@ -22,7 +22,7 @@ Sorteio de amigo secreto pelo WhatsApp, **sem cadastro e sem senha**. Feito para
 ### Para quem organiza
 
 1. **Cria a brincadeira** com nome, data da festa, valor do presente e um recado, todos opcionais menos o nome.
-2. **Coloca as pessoas** com o WhatsApp de cada uma. No Android dá para escolher direto da agenda. Quem organiza pode participar também.
+2. **Coloca as pessoas** com o WhatsApp de cada uma: celular com DDD, que o campo formata sozinho como `(11) 98765-4321`. No Android dá para escolher direto da agenda. Quem organiza pode participar também.
 3. **Marca quem não pode tirar quem**, se precisar: casais, ou pais e filhos pequenos.
 4. **Sorteia.** Ninguém fica sabendo os pares, nem quem organizou.
 5. **Manda o link de cada um.** O botão "Enviar no WhatsApp" abre a conversa da pessoa com a mensagem e o link pessoal já escritos. Quem não tem WhatsApp recebe o link por "Compartilhar".

@@ -208,6 +208,16 @@ p {
   border-color: var(--brand);
   outline: none;
 }
+.input.bad {
+  border-color: var(--brand-dark);
+  background: #fff7f6;
+}
+.field-error {
+  color: var(--brand-dark);
+  font-size: 16px;
+  font-weight: 600;
+  margin-top: -2px;
+}
 textarea.input {
   min-height: 84px;
   resize: vertical;

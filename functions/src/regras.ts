@@ -58,25 +58,38 @@ export const multiLine = (v: unknown, max: number): string => {
     .slice(0, max);
 };
 
+// WhatsApp de celular brasileiro: DDD + 9 números = 11 dígitos, (99) 99999-9999.
+// A mesma regra está em public/app.js: mudar nos dois lados.
+
+export type PhoneProblem = "incompleto";
+
+/** só DDD + número: tira a pontuação, o zero da frente e o +55 */
+export const phoneDigits = (raw: string): string => {
+  let d = raw.replace(/\D/g, "").replace(/^0+/, "");
+  if (d.startsWith("55") && (raw.trim().startsWith("+") || d.length >= 12)) {
+    d = d.slice(2);
+  }
+  return d;
+};
+
+/** null se tem os 11 números de um celular (DDD + 9 números) */
+export const phoneProblem = (d: string): PhoneProblem | null =>
+  d.length === 11 ? null : "incompleto";
+
+const phoneMessage = (_problem: PhoneProblem, who: string): string =>
+  `O WhatsApp de ${who} está incompleto. Coloque o DDD e os 9 números do celular: (11) 99999-9999.`;
+
 /**
- * Telefone como o link do WhatsApp quer: só dígitos, com DDI. Número
- * brasileiro sem DDI (10 ou 11 dígitos) ganha o 55. Vazio vira null.
+ * Telefone como o link do WhatsApp quer: 55 + DDD + número, só dígitos.
+ * Vazio vira null (o WhatsApp é opcional).
  */
 export const normalizePhone = (v: unknown, who: string): string | null => {
   if (typeof v !== "string") return null;
-  const hasPlus = v.trim().startsWith("+");
-  let digits = v.replace(/\D/g, "");
+  const digits = phoneDigits(v);
   if (digits === "") return null;
-  if (!hasPlus) {
-    digits = digits.replace(/^0+/, "");
-    if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
-  }
-  if (digits.length < 10 || digits.length > 15) {
-    throw new UserError(
-      `O WhatsApp de ${who} parece incompleto. Confira o DDD e o número.`,
-    );
-  }
-  return digits;
+  const problem = phoneProblem(digits);
+  if (problem) throw new UserError(phoneMessage(problem, who));
+  return `55${digits}`;
 };
 
 /** data da festa no formato do input (AAAA-MM-DD) ou null */
